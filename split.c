@@ -8,10 +8,12 @@
   if (!(x))                                                                    \
   __builtin_trap()
 
-int unpack(char *out, char *in, int size) {
+char *unpack(char *out, char *in, int size) {
   int sum = 0, i, temp;
   assert((size % 2) && size > 0);
   for (i = 0; i < size - 1; i++) {
+    if (in[i] & 0xf0)
+      return "invalid sysex: expected nybble";
     if (i % 2) {
       *out = temp | in[i];
       sum = (sum + *out) & 0x7f;
@@ -20,7 +22,9 @@ int unpack(char *out, char *in, int size) {
       temp = in[i] << 4;
     }
   }
-  return in[size - 1] != ((0x80 - sum) & 0x7f);
+  if (in[size - 1] != ((0x80 - sum) & 0x7f))
+    return "bad checksum";
+  return 0;
 }
 
 int packedsize(int n) { return 2 * n + 1; }
@@ -44,7 +48,7 @@ int main(void) {
   };
   char tone[TONESIZE], op[OPSIZE], buf[1024],
       header[] = "\xf0\x44\x03\x00\x70\x70\x02\xf7\xf0\x44\x03\x00\x70\x74",
-      footer[] = "\xf7\xf0\x44\x03\x00\x70\x71\xf7";
+      footer[] = "\xf7\xf0\x44\x03\x00\x70\x71\xf7", *error;
   int i, n;
 
   consume(buf, header, sizeof(header) - 1, "header");
@@ -54,8 +58,8 @@ int main(void) {
   for (i = 0; i < NTONES; i++) {
     if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading tone %d", i);
-    if (unpack(tone, buf, n))
-      errx(-1, "tone %d: bad checksum", i);
+    if (error = unpack(tone, buf, n), error)
+      errx(-1, "tone %d: %s", i, error);
     fwrite(tone + TONENAME, 1, NAMESIZE, stdout);
     putchar('\n');
   }
@@ -65,8 +69,8 @@ int main(void) {
   for (i = 0; i < NOPS; i++) {
     if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading operation %d", i);
-    if (unpack(op, buf, n))
-      errx(-1, "op %d: bad checksum", i);
+    if (error = unpack(op, buf, n), error)
+      errx(-1, "op %d: %s", i, error);
     fwrite(op + OPNAME, 1, NAMESIZE, stdout);
     putchar('\n');
   }
