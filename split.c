@@ -10,8 +10,8 @@
 
 int unpack(char *out, char *in, int size) {
   int sum = 0, i, temp;
-  assert(!(size % 2));
-  for (i = 0; i < size; i++) {
+  assert((size % 2) && size > 0);
+  for (i = 0; i < size - 1; i++) {
     if (i % 2) {
       *out = temp | in[i];
       sum = (sum + *out) & 0x7f;
@@ -20,7 +20,7 @@ int unpack(char *out, char *in, int size) {
       temp = in[i] << 4;
     }
   }
-  return (0x80 - sum) & 0x7f;
+  return in[size - 1] != ((0x80 - sum) & 0x7f);
 }
 
 int packedsize(int n) { return 2 * n + 1; }
@@ -45,31 +45,28 @@ int main(void) {
   char tone[TONESIZE], op[OPSIZE], buf[1024],
       header[] = "\xf0\x44\x03\x00\x70\x70\x02\xf7\xf0\x44\x03\x00\x70\x74",
       footer[] = "\xf7\xf0\x44\x03\x00\x70\x71\xf7";
-  int i, sum;
+  int i, n;
 
   consume(buf, header, sizeof(header) - 1, "header");
 
   puts("-- Tones ---");
+  n = packedsize(sizeof(tone));
   for (i = 0; i < NTONES; i++) {
-    if (fread(buf, 1, packedsize(sizeof(tone)), stdin) !=
-        packedsize(sizeof(tone)))
+    if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading tone %d", i);
-    if (sum = unpack(tone, buf, packedsize(sizeof(tone)) - 1),
-        sum != buf[packedsize(sizeof(tone)) - 1])
-      errx(-1, "tone %d: expected checksum %#02x, got %#02x", i,
-           buf[packedsize(sizeof(tone)) - 1], sum);
+    if (unpack(tone, buf, n))
+      errx(-1, "tone %d: bad checksum", i);
     fwrite(tone + TONENAME, 1, NAMESIZE, stdout);
     putchar('\n');
   }
 
   puts("-- OpMem ---");
+  n = packedsize(sizeof(op));
   for (i = 0; i < NOPS; i++) {
-    if (fread(buf, 1, packedsize(sizeof(op)), stdin) != packedsize(sizeof(op)))
+    if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading operation %d", i);
-    if (sum = unpack(op, buf, packedsize(sizeof(op)) - 1),
-        sum != buf[packedsize(sizeof(op)) - 1])
-      errx(-1, "op %d: expected checksum %#02x, got %#02x", i,
-           buf[packedsize(sizeof(op)) - 1], sum);
+    if (unpack(op, buf, n))
+      errx(-1, "op %d: bad checksum", i);
     fwrite(op + OPNAME, 1, NAMESIZE, stdout);
     putchar('\n');
   }
