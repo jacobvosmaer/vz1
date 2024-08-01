@@ -1,5 +1,6 @@
 /* VZ-1 sysex splitter */
 
+#include "vz1.h"
 #include <err.h>
 #include <stdio.h>
 #include <string.h>
@@ -53,18 +54,7 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
 }
 
 int main(int argc, char **argv) {
-  enum {
-    NTONES = 64,
-    NOPS = 64,
-    TONENAME = 322,
-    OPNAME = 1,
-    NAMESIZE = 12,
-    TONESIZE = 336,
-    OPSIZE = 100
-  };
-  char tone[TONESIZE], op[OPSIZE], buf[1024],
-      header[] = "\xf0\x44\x03\x00\x70\x70\x02\xf7\xf0\x44\x03\x00\x70\x74",
-      footer[] = "\xf7\xf0\x44\x03\x00\x70\x71\xf7", *error;
+  char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
   int i, n, dosplit = argc == 2 && !strcmp(argv[1], "-f");
 
   consume(buf, header, sizeof(header) - 1, "header");
