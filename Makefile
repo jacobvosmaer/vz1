@@ -5,7 +5,7 @@ test: split amble
 	./split < test.syx | diff test.txt -
 	rm -rf -- tmp
 	mkdir tmp
-	cd tmp && ../split -f < ../test.syx
+	cd tmp && ../split -w < ../test.syx
 	sh -c 'cat tmp/N* tmp/O* | ./amble > tmp/out.syx'
 	cmp test.syx tmp/out.syx
 

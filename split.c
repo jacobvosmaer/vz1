@@ -55,7 +55,7 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
 
 int main(int argc, char **argv) {
   char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
-  int i, n, dosplit = argc == 2 && !strcmp(argv[1], "-f");
+  int i, n, dosplit = argc == 2 && !strcmp(argv[1], "-w");
 
   consume(buf, header, sizeof(header) - 1, "header");
 
