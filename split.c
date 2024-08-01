@@ -36,7 +36,23 @@ void consume(char *buf, char *expect, int size, char *context) {
     errx(-1, "invalid %s", context);
 }
 
-int main(void) {
+void writefile(char *buf, int n, char type, int idx, char *name) {
+  char filename[17], *c;
+  FILE *file;
+
+  snprintf(filename, sizeof(filename), "%c%02d-%.12s", type, idx, name);
+  for (c = filename; *c; c++)
+    if (strchr("/:", *c)) /* replace bad filename characters */
+      *c = '_';
+  if (file = fopen(filename, "w"), !file)
+    err(-1, "open split file %s", filename);
+  if (fwrite(buf, 1, n, file) != n)
+    err(-1, "write split file %s", filename);
+  if (fclose(file))
+    err(-1, "close split file %s", filename);
+}
+
+int main(int argc, char **argv) {
   enum {
     NTONES = 64,
     NOPS = 64,
@@ -49,30 +65,36 @@ int main(void) {
   char tone[TONESIZE], op[OPSIZE], buf[1024],
       header[] = "\xf0\x44\x03\x00\x70\x70\x02\xf7\xf0\x44\x03\x00\x70\x74",
       footer[] = "\xf7\xf0\x44\x03\x00\x70\x71\xf7", *error;
-  int i, n;
+  int i, n, dosplit = argc == 2 && !strcmp(argv[1], "-f");
 
   consume(buf, header, sizeof(header) - 1, "header");
 
-  puts("-- Tones ---");
+  if (!dosplit)
+    puts("-- Tones ---");
   n = packedsize(sizeof(tone));
   for (i = 0; i < NTONES; i++) {
     if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading tone %d", i);
     if (error = unpack(tone, buf, n), error)
       errx(-1, "tone %d: %s", i, error);
-    fwrite(tone + TONENAME, 1, NAMESIZE, stdout);
-    putchar('\n');
+    if (dosplit)
+      writefile(buf, n, 'N', i, tone + TONENAME);
+    else
+      printf("%.12s\n", tone + TONENAME);
   }
 
-  puts("-- OpMem ---");
+  if (!dosplit)
+    puts("-- OpMem ---");
   n = packedsize(sizeof(op));
   for (i = 0; i < NOPS; i++) {
     if (fread(buf, 1, n, stdin) != n)
       errx(-1, "short read while reading operation %d", i);
     if (error = unpack(op, buf, n), error)
       errx(-1, "op %d: %s", i, error);
-    fwrite(op + OPNAME, 1, NAMESIZE, stdout);
-    putchar('\n');
+    if (dosplit)
+      writefile(buf, n, 'O', i, op + OPNAME);
+    else
+      printf("%.12s\n", op + OPNAME);
   }
 
   consume(buf, footer, sizeof(footer) - 1, "footer");
