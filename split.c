@@ -55,11 +55,11 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
 
 int main(int argc, char **argv) {
   char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
-  int i, n, dosplit = argc == 2 && !strcmp(argv[1], "-w");
+  int i, n, dolist = argc == 2 && !strcmp(argv[1], "-l");
 
   consume(buf, header, sizeof(header) - 1, "header");
 
-  if (!dosplit)
+  if (dolist)
     puts("-- Tones ---");
   n = packedsize(sizeof(tone));
   for (i = 0; i < NTONES; i++) {
@@ -67,13 +67,13 @@ int main(int argc, char **argv) {
       errx(-1, "short read while reading tone %d", i);
     if (error = unpack(tone, buf, n), error)
       errx(-1, "tone %d: %s", i, error);
-    if (dosplit)
-      writefile(buf, n, 'N', i, tone + TONENAME);
-    else
+    if (dolist)
       printf("%.12s\n", tone + TONENAME);
+    else
+      writefile(buf, n, 'N', i, tone + TONENAME);
   }
 
-  if (!dosplit)
+  if (dolist)
     puts("-- OpMem ---");
   n = packedsize(sizeof(op));
   for (i = 0; i < NOPS; i++) {
@@ -81,10 +81,10 @@ int main(int argc, char **argv) {
       errx(-1, "short read while reading operation %d", i);
     if (error = unpack(op, buf, n), error)
       errx(-1, "op %d: %s", i, error);
-    if (dosplit)
-      writefile(buf, n, 'O', i, op + OPNAME);
-    else
+    if (dolist)
       printf("%.12s\n", op + OPNAME);
+    else
+      writefile(buf, n, 'O', i, op + OPNAME);
   }
 
   consume(buf, footer, sizeof(footer) - 1, "footer");
