@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
     if (dolist)
       printf("%.12s\n", tone + TONENAME);
     else
-      writefile(buf, n, 'N', i, tone + TONENAME);
+      writefile(buf, n, 'T', i, tone + TONENAME);
   }
 
   if (dolist)

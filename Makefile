@@ -6,7 +6,7 @@ test: split amble
 	rm -rf -- tmp
 	mkdir tmp
 	cd tmp && ../split < ../test.syx
-	sh -c 'cat tmp/N* tmp/O* | ./amble > tmp/out.syx'
+	sh -c 'cat tmp/T* tmp/O* | ./amble > tmp/out.syx'
 	cmp test.syx tmp/out.syx
 
 clean:
