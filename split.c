@@ -1,14 +1,11 @@
 /* VZ-1 sysex splitter */
-
 #include "vz1.h"
 #include <err.h>
 #include <stdio.h>
 #include <string.h>
-
 #define assert(x)                                                              \
   if (!(x))                                                                    \
   __builtin_trap()
-
 char *unpack(char *out, char *in, int size) {
   int sum = 0, i, temp;
   assert((size % 2) && size > 0);
@@ -27,20 +24,16 @@ char *unpack(char *out, char *in, int size) {
     return "bad checksum";
   return 0;
 }
-
 int packedsize(int n) { return 2 * n + 1; }
-
 void consume(char *buf, char *expect, int size, char *context) {
   if (fread(buf, 1, size, stdin) != size)
     errx(-1, "short read while reading %s", context);
   if (memcmp(buf, expect, size))
     errx(-1, "invalid %s", context);
 }
-
 void writefile(char *buf, int n, char type, int idx, char *name) {
   char filename[17], *c;
   FILE *file;
-
   snprintf(filename, sizeof(filename), "%c%02d-%.12s", type, idx, name);
   for (c = filename; *c; c++)
     if (strchr("/:", *c)) /* replace bad filename characters */
@@ -52,40 +45,42 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
   if (fclose(file))
     err(-1, "close split file %s", filename);
 }
-
 int main(int argc, char **argv) {
   char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
-  int i, n, dolist = argc == 2 && !strcmp(argv[1], "-l");
-
-  consume(buf, header, sizeof(header) - 1, "header");
-
-  if (dolist)
-    puts("-- Tones ---");
-  n = packedsize(sizeof(tone));
-  for (i = 0; i < NTONES; i++) {
-    if (fread(buf, 1, n, stdin) != n)
-      errx(-1, "short read while reading tone %d", i);
-    if (error = unpack(tone, buf, n), error)
-      errx(-1, "tone %d: %s", i, error);
+  int i, n, dumptype, dolist = argc == 2 && !strcmp(argv[1], "-l");
+  consume(buf, header, 6, "open header");
+  if (dumptype = getchar(), dumptype < 0 || dumptype > 2)
+    err(-1, "invalid sysex dump type: %d", dumptype);
+  consume(buf, header + 7, sizeof(header) - 7 - 1, "data header");
+  if (dumptype != 1) {
     if (dolist)
-      printf("%.12s\n", tone + TONENAME);
-    else
-      writefile(buf, n, 'T', i, tone + TONENAME);
+      puts("-- Tones ---");
+    n = packedsize(sizeof(tone));
+    for (i = 0; i < NTONES; i++) {
+      if (fread(buf, 1, n, stdin) != n)
+        errx(-1, "short read while reading tone %d", i);
+      if (error = unpack(tone, buf, n), error)
+        errx(-1, "tone %d: %s", i, error);
+      if (dolist)
+        printf("%.12s\n", tone + TONENAME);
+      else
+        writefile(buf, n, 'T', i, tone + TONENAME);
+    }
   }
-
-  if (dolist)
-    puts("-- OpMem ---");
-  n = packedsize(sizeof(op));
-  for (i = 0; i < NOPS; i++) {
-    if (fread(buf, 1, n, stdin) != n)
-      errx(-1, "short read while reading operation %d", i);
-    if (error = unpack(op, buf, n), error)
-      errx(-1, "op %d: %s", i, error);
+  if (dumptype > 0) {
     if (dolist)
-      printf("%.12s\n", op + OPNAME);
-    else
-      writefile(buf, n, 'O', i, op + OPNAME);
+      puts("-- OpMem ---");
+    n = packedsize(sizeof(op));
+    for (i = 0; i < NOPS; i++) {
+      if (fread(buf, 1, n, stdin) != n)
+        errx(-1, "short read while reading operation %d", i);
+      if (error = unpack(op, buf, n), error)
+        errx(-1, "op %d: %s", i, error);
+      if (dolist)
+        printf("%.12s\n", op + OPNAME);
+      else
+        writefile(buf, n, 'O', i, op + OPNAME);
+    }
   }
-
   consume(buf, footer, sizeof(footer) - 1, "footer");
 }
