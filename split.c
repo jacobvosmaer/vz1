@@ -47,11 +47,17 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
 }
 int main(int argc, char **argv) {
   char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
-  int i, n, dumptype, dolist = argc == 2 && !strcmp(argv[1], "-l");
-  consume(buf, header, 6, "open header");
+  int i, n, channel, dumptype, dolist = argc == 2 && !strcmp(argv[1], "-l");
+  consume(buf, header, 4, "open header");
+  if (channel = getchar(), (channel & 0x70) != 0x70)
+    err(-1, "invalid channel byte");
+  consume(buf, "\x70", 1, "open header message type");
   if (dumptype = getchar(), dumptype < 0 || dumptype > 2)
     err(-1, "invalid sysex dump type: %d", dumptype);
-  consume(buf, header + 7, sizeof(header) - 7 - 1, "data header");
+  consume(buf, header + 7, 5, "data header");
+  if (channel = getchar(), (channel & 0x70) != 0x70)
+    err(-1, "invalid channel byte");
+  consume(buf, "\x74", 1, "data header message type");
   if (dumptype != 1) {
     if (dolist)
       puts("-- Tones ---");
@@ -82,5 +88,5 @@ int main(int argc, char **argv) {
         writefile(buf, n, 'O', i, op + OPNAME);
     }
   }
-  consume(buf, footer, sizeof(footer) - 1, "footer");
+  consume(buf, "\xf7", 1, "footer");
 }
