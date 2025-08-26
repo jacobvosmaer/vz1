@@ -1,11 +1,17 @@
 CFLAGS = -std=gnu89 -pedantic -Wall
-EXE = vzsplit vzjoin
+EXE = vzsplit vzjoin vzlist
+PREFIX ?= /usr/local
 
 all: $(EXE)
+vzsplit: split.o
+vzlist: split.o
+
+install: all
+	install $(EXE) $(PREFIX)/bin/
 
 test: CFLAGS += -Werror
 test: $(EXE)
-	./vzsplit -l < test.syx | diff test.txt -
+	./vzlist < test.syx | diff test.txt -
 	rm -rf -- tmp
 	mkdir tmp
 	cd tmp && ../vzsplit < ../test.syx
