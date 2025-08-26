@@ -9,7 +9,7 @@ test: $(EXE)
 	rm -rf -- tmp
 	mkdir tmp
 	cd tmp && ../vzsplit < ../test.syx
-	sh -c 'cat tmp/T* tmp/O* | ./vzjoin vc+op > tmp/out.syx'
+	sh -c './vzjoin vc+op tmp/T* tmp/O* > tmp/out.syx'
 	cmp test.syx tmp/out.syx
 
 clean:

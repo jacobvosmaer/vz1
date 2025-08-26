@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
       if (dolist)
         printf("%.12s\n", tone + TONENAME);
       else
-        writefile(buf, n, 'T', i, tone + TONENAME);
+        writefile(tone, sizeof(tone), 'T', i, tone + TONENAME);
     }
   }
   if (dumptype > 0) {
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
       if (dolist)
         printf("%.12s\n", op + OPNAME);
       else
-        writefile(buf, n, 'O', i, op + OPNAME);
+        writefile(op, sizeof(op), 'O', i, op + OPNAME);
     }
   }
   consume(buf, "\xf7", 1, "footer");
