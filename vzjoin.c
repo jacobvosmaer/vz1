@@ -5,13 +5,13 @@
 #include <stdlib.h>
 #include <string.h>
 void usage(void) {
-  fputs("Usage: amble vc|op|vc+op\n", stderr);
+  fputs("Usage: vzjoin vc|op|vc+op CHANNEL FILE FILE ....\n", stderr);
   exit(1);
 }
 unsigned char buf[TONESIZE + 1];
-#define NOPT 1
+#define NOPT 2
 int main(int argc, char **argv) {
-  int i;
+  int i, channel;
   if (argc < 2)
     usage();
   if (!strcmp(argv[1], "vc") && argc == 1 + NOPT + 64)
@@ -22,6 +22,9 @@ int main(int argc, char **argv) {
     header[6] = 2;
   else
     usage();
+  if (channel = atoi(argv[2]), channel < 1 || channel > 16)
+    errx(-1, "invalid MIDI channel: %d", channel);
+  header[4] = header[12] = footer[5] = 0x70 + channel - 1;
   fwrite(header, 1, sizeof(header) - 1, stdout);
   for (i = 1 + NOPT; i < argc; i++) {
     int n, expect, j, sum;
