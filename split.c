@@ -25,8 +25,8 @@ char *unpack(char *out, char *in, int size) {
   return 0;
 }
 int packedsize(int n) { return 2 * n + 1; }
-void consume(char *buf, char *expect, int size, char *context) {
-  if (fread(buf, 1, size, stdin) != size)
+void consume(FILE *f, char *buf, char *expect, int size, char *context) {
+  if (fread(buf, 1, size, f) != size)
     errx(-1, "short read while reading %s", context);
   if (memcmp(buf, expect, size))
     errx(-1, "invalid %s", context);
@@ -46,25 +46,33 @@ void writefile(char *buf, int n, char type, int idx, char *name) {
     err(-1, "close split file %s", filename);
 }
 extern int dolist;
+extern char *PROGNAME;
 int splitmain(int argc, char **argv) {
   char tone[TONESIZE], op[OPSIZE], buf[1024], *error;
+  FILE *f;
   int i, n, channel, dumptype;
-  consume(buf, header, 4, "open header");
-  if (channel = getchar(), (channel & 0x70) != 0x70)
+  if (argc != 2) {
+    fprintf(stderr, "Usage: %s SYSEXFILE\n", PROGNAME);
+    return 1;
+  }
+  if (f = fopen(argv[1], "rb"), !f)
+    err(-1, "open %s", argv[1]);
+  consume(f, buf, header, 4, "open header");
+  if (channel = fgetc(f), (channel & 0x70) != 0x70)
     err(-1, "invalid channel byte");
-  consume(buf, "\x70", 1, "open header message type");
-  if (dumptype = getchar(), dumptype < 0 || dumptype > 2)
+  consume(f, buf, "\x70", 1, "open header message type");
+  if (dumptype = fgetc(f), dumptype < 0 || dumptype > 2)
     err(-1, "invalid sysex dump type: %d", dumptype);
-  consume(buf, header + 7, 5, "data header");
-  if (channel = getchar(), (channel & 0x70) != 0x70)
+  consume(f, buf, header + 7, 5, "data header");
+  if (channel = fgetc(f), (channel & 0x70) != 0x70)
     err(-1, "invalid channel byte");
-  consume(buf, "\x74", 1, "data header message type");
+  consume(f, buf, "\x74", 1, "data header message type");
   if (dumptype != 1) {
     if (dolist)
       puts("-- Tones ---");
     n = packedsize(sizeof(tone));
     for (i = 0; i < NTONES; i++) {
-      if (fread(buf, 1, n, stdin) != n)
+      if (fread(buf, 1, n, f) != n)
         errx(-1, "short read while reading tone %d", i);
       if (error = unpack(tone, buf, n), error)
         errx(-1, "tone %d: %s", i, error);
@@ -79,7 +87,7 @@ int splitmain(int argc, char **argv) {
       puts("-- OpMem ---");
     n = packedsize(sizeof(op));
     for (i = 0; i < NOPS; i++) {
-      if (fread(buf, 1, n, stdin) != n)
+      if (fread(buf, 1, n, f) != n)
         errx(-1, "short read while reading operation %d", i);
       if (error = unpack(op, buf, n), error)
         errx(-1, "op %d: %s", i, error);
@@ -89,6 +97,6 @@ int splitmain(int argc, char **argv) {
         writefile(op, sizeof(op), 'O', i, op + OPNAME);
     }
   }
-  consume(buf, "\xf7", 1, "footer");
+  consume(f, buf, "\xf7", 1, "footer");
   return 0;
 }
