@@ -1,7 +1,10 @@
-CFLAGS = -std=gnu89 -pedantic -Wall -Werror
+CFLAGS = -std=gnu89 -pedantic -Wall
+EXE = split amble
 
-test: split amble
-	ruby split.rb < test.syx | diff test.txt -
+all: $(EXE)
+
+test: CFLAGS += -Werror
+test: $(EXE)
 	./split -l < test.syx | diff test.txt -
 	rm -rf -- tmp
 	mkdir tmp
@@ -10,4 +13,4 @@ test: split amble
 	cmp test.syx tmp/out.syx
 
 clean:
-	rm -f split amble
+	rm -f -- $(EXE)
