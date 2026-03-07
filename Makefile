@@ -1,10 +1,11 @@
 CFLAGS = -std=gnu89 -pedantic -Wall
 EXE = vzsplit vzjoin vzlist
+OBJ = splitmain.o
 PREFIX ?= /usr/local
 
 all: $(EXE)
-vzsplit: split.o
-vzlist: split.o
+vzsplit: splitmain.o
+vzlist: splitmain.o
 
 install: all
 	install $(EXE) $(PREFIX)/bin/
@@ -19,4 +20,5 @@ test: $(EXE)
 	cmp test.syx tmp/out.syx
 
 clean:
-	rm -f -- $(EXE)
+	rm -f -- $(EXE) $(OBJ)
+
