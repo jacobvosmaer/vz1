@@ -8,7 +8,7 @@ void usage(void) {
   fputs("Usage: vzjoin vc|op|vc+op CHANNEL FILE FILE ....\n", stderr);
   exit(1);
 }
-unsigned char buf[TONESIZE + 1];
+unsigned char buf[TONESIZE + 1], footer[] = FOOTER, header[] = HEADER;
 #define NOPT 2
 int main(int argc, char **argv) {
   int i, channel;
@@ -31,7 +31,7 @@ int main(int argc, char **argv) {
     FILE *f = fopen(argv[i], "rb");
     if (!f)
       err(-1, "open %s", argv[i]);
-    expect = !(header[6] & 1) && i < 1 + NOPT + 64 ? TONESIZE : OPSIZE;
+    expect = header[6] != 1 && i < 1 + NOPT + 64 ? TONESIZE : OPSIZE;
     if (n = fread(buf, 1, sizeof(buf), f), n != expect)
       errx(-1, "wrong file size");
     for (j = 0, sum = 0; j < n; j++) {
