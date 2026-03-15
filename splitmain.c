@@ -3,12 +3,8 @@
 #include <err.h>
 #include <stdio.h>
 #include <string.h>
-#define assert(x)                                                              \
-  if (!(x))                                                                    \
-  __builtin_trap()
 char *unpack(char *out, char *in, int size) {
   int sum = 0, i, temp;
-  assert((size % 2) && size > 0);
   for (i = 0; i < size - 1; i++) {
     if (in[i] & 0xf0)
       return "invalid sysex: expected nybble";
